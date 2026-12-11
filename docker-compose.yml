@@ -1,0 +1,42 @@
+# Deux services : "db" (MySQL) et "app" (application Java).
+#
+# 1) copier .env.example en .env et y mettre le mot de passe MySQL
+# 2) docker compose up -d db          -> démarre MySQL et crée la base (db/init.sql)
+# 3) docker compose run --rm app      -> lance l'application (menu interactif)
+#    (ou: docker compose up --build   -> démarre tout ; l'appli s'arrête si aucun terminal n'est attaché)
+
+services:
+
+  db:
+    image: mysql:8.0
+    container_name: bibliotheque-db
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Définir MYSQL_ROOT_PASSWORD dans le fichier .env}
+      MYSQL_DATABASE: bibliotheque
+    ports:
+      - "3307:3306"          # 3307 côté PC pour ne pas entrer en conflit avec le MySQL installé en local (3306)
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    container_name: bibliotheque-app
+    depends_on:
+      db:
+        condition: service_healthy     # attend que MySQL soit prêt
+    environment:
+      DB_URL: jdbc:mysql://db:3306/bibliotheque   # "db" = nom du service ci-dessus
+      DB_USER: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    stdin_open: true                   # permet de taper dans le menu
+    tty: true
+
+volumes:
+  db_data:

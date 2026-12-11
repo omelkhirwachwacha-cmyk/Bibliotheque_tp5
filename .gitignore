@@ -1,0 +1,7 @@
+target/
+bin/
+.env
+config.properties
+.settings/
+.classpath
+.project

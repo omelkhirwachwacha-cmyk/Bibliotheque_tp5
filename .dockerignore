@@ -1,0 +1,8 @@
+target/
+bin/
+.git/
+.github/
+.env
+config.properties
+scrum/
+*.md
